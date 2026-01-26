@@ -1,0 +1,93 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Environment files (NEVER commit these)
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+.env.*.local
+
+# Sensitive configuration
+config/secrets.json
+config/production.json
+*.pem
+*.key
+*.crt
+*.p12
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage
+coverage/
+.nyc_output/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+.vitest/
+
+# Database
+*.sqlite
+*.sqlite3
+*.db
+prisma/migrations/dev/
+
+# Uploads (user content)
+uploads/
+temp/
+tmp/
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache
+
+# OS files
+Thumbs.db
+ehthumbs.db
+
+# Secrets and credentials
+secrets/
+credentials/
+*.credentials
+api-keys.json
+service-account.json
+
+# Docker
+docker-compose.override.yml
+
+# Backup files
+*.backup
+*.bak
+*.old
+
+# Generated files
+generated/
+.generated/

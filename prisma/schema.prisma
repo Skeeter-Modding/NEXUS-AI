@@ -1,0 +1,638 @@
+// Nexus AI Platform Database Schema
+// Multi-tenant architecture with full audit trail
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ORGANIZATION & USER MANAGEMENT
+// ============================================
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  logo        String?
+  domain      String?  @unique
+
+  // Settings
+  settings    Json     @default("{}")
+  features    Json     @default("{}")
+
+  // Billing
+  stripeCustomerId    String?   @unique
+  subscriptionId      String?
+  subscriptionStatus  SubscriptionStatus @default(TRIAL)
+  planTier            PlanTier   @default(FREE)
+  trialEndsAt         DateTime?
+
+  // Limits
+  maxUsers            Int       @default(5)
+  maxApiCalls         Int       @default(1000)
+  maxStorage          BigInt    @default(1073741824) // 1GB
+
+  // Status
+  status      OrganizationStatus @default(ACTIVE)
+
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  // Relations
+  users       User[]
+  apiKeys     ApiKey[]
+  projects    Project[]
+  webhooks    Webhook[]
+  usageRecords UsageRecord[]
+  auditLogs   AuditLog[]
+  invoices    Invoice[]
+
+  @@index([slug])
+  @@index([stripeCustomerId])
+  @@index([status])
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  passwordHash    String?
+
+  // Profile
+  firstName       String?
+  lastName        String?
+  avatar          String?
+
+  // Organization
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role            UserRole     @default(MEMBER)
+
+  // Security
+  emailVerified   Boolean  @default(false)
+  emailVerifiedAt DateTime?
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String?
+  backupCodes      String[]
+
+  // Password Reset
+  resetToken      String?
+  resetTokenExpiry DateTime?
+
+  // Session Management
+  lastLoginAt     DateTime?
+  lastLoginIp     String?
+  failedLoginAttempts Int @default(0)
+  lockedUntil     DateTime?
+
+  // Status
+  status          UserStatus @default(ACTIVE)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
+
+  // Relations
+  sessions        Session[]
+  apiKeys         ApiKey[]
+  createdProjects Project[] @relation("ProjectCreator")
+  conversations   Conversation[]
+  auditLogs       AuditLog[]
+
+  @@index([email])
+  @@index([organizationId])
+  @@index([status])
+}
+
+model Session {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  refreshToken  String   @unique
+
+  ipAddress     String?
+  userAgent     String?
+
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  lastUsedAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([refreshToken])
+  @@index([expiresAt])
+}
+
+// ============================================
+// API KEYS & ACCESS MANAGEMENT
+// ============================================
+
+model ApiKey {
+  id              String   @id @default(cuid())
+  name            String
+  keyHash         String   @unique
+  keyPrefix       String   // First 8 chars for identification
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Permissions
+  permissions     String[] @default([])
+  scopes          String[] @default([])
+
+  // Rate Limiting
+  rateLimit       Int      @default(100)
+  rateLimitWindow Int      @default(60000) // milliseconds
+
+  // IP Restrictions
+  allowedIps      String[] @default([])
+
+  // Status
+  status          ApiKeyStatus @default(ACTIVE)
+  lastUsedAt      DateTime?
+  usageCount      BigInt   @default(0)
+
+  // Expiry
+  expiresAt       DateTime?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  revokedAt       DateTime?
+
+  @@index([keyHash])
+  @@index([organizationId])
+  @@index([status])
+}
+
+// ============================================
+// PROJECTS & AI CONVERSATIONS
+// ============================================
+
+model Project {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdById     String
+  createdBy       User     @relation("ProjectCreator", fields: [createdById], references: [id])
+
+  // Configuration
+  settings        Json     @default("{}")
+  defaultModel    String?
+  defaultProvider String?
+  systemPrompt    String?
+
+  // Status
+  status          ProjectStatus @default(ACTIVE)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  archivedAt      DateTime?
+
+  // Relations
+  conversations   Conversation[]
+  documents       Document[]
+
+  @@index([organizationId])
+  @@index([createdById])
+}
+
+model Conversation {
+  id              String   @id @default(cuid())
+  title           String?
+
+  projectId       String?
+  project         Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // AI Configuration
+  model           String
+  provider        String
+  systemPrompt    String?
+  temperature     Float    @default(0.7)
+  maxTokens       Int?
+
+  // Metadata
+  metadata        Json     @default("{}")
+
+  // Status
+  status          ConversationStatus @default(ACTIVE)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  messages        Message[]
+
+  @@index([userId])
+  @@index([projectId])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  role            MessageRole
+  content         String
+
+  // Token Usage
+  promptTokens    Int?
+  completionTokens Int?
+  totalTokens     Int?
+
+  // AI Response Metadata
+  model           String?
+  finishReason    String?
+  latencyMs       Int?
+
+  // Moderation
+  moderationResult Json?
+  flagged         Boolean  @default(false)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
+}
+
+// ============================================
+// DOCUMENT & KNOWLEDGE MANAGEMENT
+// ============================================
+
+model Document {
+  id              String   @id @default(cuid())
+  name            String
+  type            String
+  mimeType        String
+
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Storage
+  storageKey      String
+  storageBucket   String
+  sizeBytes       BigInt
+  checksum        String?
+
+  // Processing
+  processingStatus DocumentStatus @default(PENDING)
+  processedAt     DateTime?
+  processingError String?
+
+  // Extracted Content
+  extractedText   String?
+  metadata        Json     @default("{}")
+
+  // Embeddings
+  embeddingModel  String?
+  embeddingsDone  Boolean  @default(false)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
+
+  // Relations
+  chunks          DocumentChunk[]
+
+  @@index([projectId])
+  @@index([processingStatus])
+}
+
+model DocumentChunk {
+  id              String   @id @default(cuid())
+
+  documentId      String
+  document        Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  chunkIndex      Int
+  content         String
+
+  // Embedding
+  embedding       Float[]
+
+  // Metadata
+  metadata        Json     @default("{}")
+
+  createdAt       DateTime @default(now())
+
+  @@index([documentId])
+}
+
+// ============================================
+// WEBHOOKS
+// ============================================
+
+model Webhook {
+  id              String   @id @default(cuid())
+  name            String
+  url             String
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Events
+  events          String[]
+
+  // Security
+  secret          String
+
+  // Status
+  status          WebhookStatus @default(ACTIVE)
+
+  // Delivery Stats
+  successCount    Int      @default(0)
+  failureCount    Int      @default(0)
+  lastDeliveryAt  DateTime?
+  lastDeliveryStatus String?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  deliveries      WebhookDelivery[]
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+model WebhookDelivery {
+  id              String   @id @default(cuid())
+
+  webhookId       String
+  webhook         Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  event           String
+  payload         Json
+
+  // Response
+  statusCode      Int?
+  responseBody    String?
+  responseTimeMs  Int?
+
+  // Status
+  status          DeliveryStatus @default(PENDING)
+  attempts        Int      @default(0)
+  lastAttemptAt   DateTime?
+  nextRetryAt     DateTime?
+  error           String?
+
+  createdAt       DateTime @default(now())
+
+  @@index([webhookId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ============================================
+// USAGE & BILLING
+// ============================================
+
+model UsageRecord {
+  id              String   @id @default(cuid())
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Usage Type
+  type            UsageType
+
+  // Metrics
+  quantity        BigInt
+  unit            String
+
+  // AI Specific
+  model           String?
+  provider        String?
+  promptTokens    Int?
+  completionTokens Int?
+
+  // Cost
+  costCents       Int      @default(0)
+
+  // Period
+  periodStart     DateTime
+  periodEnd       DateTime
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+
+  @@index([organizationId])
+  @@index([type])
+  @@index([periodStart, periodEnd])
+}
+
+model Invoice {
+  id              String   @id @default(cuid())
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Stripe
+  stripeInvoiceId String?  @unique
+
+  // Amounts (in cents)
+  subtotal        Int
+  tax             Int      @default(0)
+  total           Int
+  amountPaid      Int      @default(0)
+  amountDue       Int
+
+  // Status
+  status          InvoiceStatus @default(DRAFT)
+
+  // Dates
+  periodStart     DateTime
+  periodEnd       DateTime
+  dueDate         DateTime?
+  paidAt          DateTime?
+
+  // PDF
+  invoicePdf      String?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([stripeInvoiceId])
+}
+
+// ============================================
+// AUDIT LOG
+// ============================================
+
+model AuditLog {
+  id              String   @id @default(cuid())
+
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Event
+  action          String
+  category        String
+  resourceType    String?
+  resourceId      String?
+
+  // Request Context
+  ipAddress       String?
+  userAgent       String?
+
+  // Status
+  status          String
+
+  // Details (encrypted for sensitive data)
+  details         Json?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([action])
+  @@index([category])
+  @@index([createdAt])
+}
+
+// ============================================
+// SYSTEM CONFIGURATION
+// ============================================
+
+model SystemConfig {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           Json
+  description     String?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([key])
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+  DELETED
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum ConversationStatus {
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum MessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  FUNCTION
+  TOOL
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum WebhookStatus {
+  ACTIVE
+  PAUSED
+  DISABLED
+}
+
+enum DeliveryStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  RETRYING
+}
+
+enum UsageType {
+  API_CALL
+  AI_TOKEN
+  STORAGE
+  DOCUMENT
+  EMBEDDING
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  UNPAID
+}
+
+enum PlanTier {
+  FREE
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
