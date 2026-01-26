@@ -126,6 +126,35 @@ export function detectInjection() {
 }
 
 // ============================================
+// Safe OrderBy Helper
+// ============================================
+
+/**
+ * Creates a safe orderBy object for Prisma queries
+ * Only allows specified fields to prevent SQL injection
+ */
+export function getSafeOrderBy<T extends string>(
+  sortBy: string | undefined,
+  sortOrder: 'asc' | 'desc' = 'desc',
+  allowedFields: readonly T[],
+  defaultField: T
+): Record<string, 'asc' | 'desc'> {
+  if (sortBy && allowedFields.includes(sortBy as T)) {
+    return { [sortBy]: sortOrder };
+  }
+  return { [defaultField]: sortOrder };
+}
+
+// Allowed sort fields per entity
+export const ALLOWED_SORT_FIELDS = {
+  projects: ['createdAt', 'updatedAt', 'name'] as const,
+  conversations: ['createdAt', 'updatedAt', 'title'] as const,
+  apiKeys: ['createdAt', 'name', 'lastUsedAt'] as const,
+  webhooks: ['createdAt', 'name'] as const,
+  users: ['createdAt', 'email', 'firstName', 'lastName'] as const,
+};
+
+// ============================================
 // Common Validation Schemas
 // ============================================
 
@@ -134,7 +163,7 @@ export const schemas = {
   pagination: z.object({
     page: z.coerce.number().int().positive().default(1),
     limit: z.coerce.number().int().positive().max(100).default(20),
-    sortBy: z.string().optional(),
+    sortBy: z.string().max(50).optional(),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
   }),
 

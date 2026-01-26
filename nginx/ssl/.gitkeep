@@ -1,0 +1,6 @@
+# SSL certificates should be placed here
+# - fullchain.pem (certificate chain)
+# - privkey.pem (private key)
+#
+# For Let's Encrypt, use certbot to generate certificates:
+# certbot certonly --standalone -d yourdomain.com

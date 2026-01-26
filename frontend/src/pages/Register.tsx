@@ -68,7 +68,7 @@ export default function Register() {
                 <input
                   type="text"
                   {...register('firstName')}
-                  className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white px-4 py-2.5"
+                  className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white px-4 py-2.5"
                   placeholder="John"
                 />
               </div>
@@ -77,7 +77,7 @@ export default function Register() {
                 <input
                   type="text"
                   {...register('lastName')}
-                  className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white px-4 py-2.5"
+                  className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white px-4 py-2.5"
                   placeholder="Doe"
                 />
               </div>
@@ -94,7 +94,7 @@ export default function Register() {
                     message: 'Invalid email address',
                   },
                 })}
-                className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white px-4 py-2.5"
+                className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white px-4 py-2.5"
                 placeholder="you@example.com"
               />
               {errors.email && <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>}
@@ -108,7 +108,7 @@ export default function Register() {
                   required: 'Organization name is required',
                   minLength: { value: 2, message: 'Must be at least 2 characters' },
                 })}
-                className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white px-4 py-2.5"
+                className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white px-4 py-2.5"
                 placeholder="Acme Inc"
               />
               {errors.organizationName && (
@@ -124,7 +124,7 @@ export default function Register() {
                   required: 'Password is required',
                   minLength: { value: 8, message: 'Must be at least 8 characters' },
                 })}
-                className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white px-4 py-2.5"
+                className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white px-4 py-2.5"
                 placeholder="••••••••"
               />
               {errors.password && <p className="mt-1 text-sm text-red-400">{errors.password.message}</p>}
@@ -138,7 +138,7 @@ export default function Register() {
                   required: 'Please confirm your password',
                   validate: (value) => value === password || 'Passwords do not match',
                 })}
-                className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white px-4 py-2.5"
+                className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white px-4 py-2.5"
                 placeholder="••••••••"
               />
               {errors.confirmPassword && (

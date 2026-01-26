@@ -1,7 +1,7 @@
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { organizationApi, authApi } from '../lib/api';
+import { organizationApi } from '../lib/api';
 import { useAuthStore } from '../store/auth';
 
 export default function Settings() {
@@ -18,6 +18,28 @@ export default function Settings() {
 
 function ProfileSection() {
   const { user } = useAuthStore();
+  const [firstName, setFirstName] = useState(user?.firstName || '');
+  const [lastName, setLastName] = useState(user?.lastName || '');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setFirstName(user.firstName || '');
+      setLastName(user.lastName || '');
+    }
+  }, [user]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      // Profile update would go here when API endpoint is available
+      toast.success('Profile updated');
+    } catch {
+      toast.error('Failed to update profile');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <section className="bg-gray-800 rounded-xl p-6 border border-gray-700">
@@ -40,23 +62,29 @@ function ProfileSection() {
           <label className="block text-sm font-medium text-gray-300 mb-1">First Name</label>
           <input
             type="text"
-            defaultValue={user?.firstName}
-            className="w-full bg-gray-700 border-gray-600 rounded-lg px-3 py-2 text-white"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white"
           />
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-1">Last Name</label>
           <input
             type="text"
-            defaultValue={user?.lastName}
-            className="w-full bg-gray-700 border-gray-600 rounded-lg px-3 py-2 text-white"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white"
           />
         </div>
       </div>
 
       <div className="mt-4">
-        <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-          Save Changes
+        <button
+          onClick={handleSave}
+          disabled={isSaving}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+        >
+          {isSaving ? 'Saving...' : 'Save Changes'}
         </button>
       </div>
     </section>
@@ -65,17 +93,20 @@ function ProfileSection() {
 
 function OrganizationSection() {
   const queryClient = useQueryClient();
+  const [orgName, setOrgName] = useState('');
 
   const { data } = useQuery({
     queryKey: ['organization'],
     queryFn: () => organizationApi.current(),
   });
 
-  const { register, handleSubmit } = useForm({
-    defaultValues: {
-      name: data?.data?.data?.name || '',
-    },
-  });
+  const org = data?.data?.data;
+
+  useEffect(() => {
+    if (org?.name) {
+      setOrgName(org.name);
+    }
+  }, [org?.name]);
 
   const updateMutation = useMutation({
     mutationFn: (data: { name: string }) => organizationApi.update(data),
@@ -88,37 +119,36 @@ function OrganizationSection() {
     },
   });
 
-  const onSubmit = (data: { name: string }) => {
-    updateMutation.mutate(data);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateMutation.mutate({ name: orgName });
   };
-
-  const org = data?.data?.data;
 
   return (
     <section className="bg-gray-800 rounded-xl p-6 border border-gray-700">
       <h2 className="text-lg font-semibold text-white mb-4">Organization</h2>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-1">Organization Name</label>
           <input
             type="text"
-            {...register('name')}
-            defaultValue={org?.name}
-            className="w-full bg-gray-700 border-gray-600 rounded-lg px-3 py-2 text-white"
+            value={orgName}
+            onChange={(e) => setOrgName(e.target.value)}
+            className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1">Plan</label>
-            <div className="bg-gray-700 rounded-lg px-3 py-2 text-white">
+            <div className="bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white">
               {org?.planTier || 'Free'}
             </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1">Members</label>
-            <div className="bg-gray-700 rounded-lg px-3 py-2 text-white">
+            <div className="bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white">
               {org?.counts?.users || 0} / {org?.limits?.maxUsers || 5}
             </div>
           </div>

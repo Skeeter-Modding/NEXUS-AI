@@ -55,6 +55,9 @@ export function createApp(): Express {
   app.use(compression());
 
   // Request parsing
+  // Special handling for Stripe webhooks - needs raw body for signature verification
+  app.use('/api/v1/billing/webhook', express.raw({ type: 'application/json' }));
+  // JSON parsing for all other routes
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

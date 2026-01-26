@@ -125,13 +125,9 @@ export class RateLimiter {
         resetAt,
       };
     } catch (error) {
-      console.error('Redis rate limit error:', error);
-      // Fall back to allowing the request
-      return {
-        allowed: true,
-        remaining: config.maxRequests,
-        resetAt: new Date(now + config.windowMs),
-      };
+      console.error('Redis rate limit error, falling back to local limiter:', error);
+      // Fall back to local rate limiting instead of allowing all requests
+      return this.checkLocalLimit(key, config);
     }
   }
 

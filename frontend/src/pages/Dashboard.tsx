@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { organizationApi, billingApi } from '../lib/api';
 import { useAuthStore } from '../store/auth';
 
@@ -60,25 +61,25 @@ export default function Dashboard() {
         <h2 className="text-lg font-semibold text-white mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <QuickAction
-            href="/playground"
+            to="/playground"
             title="AI Playground"
             description="Test AI models in real-time"
             icon="🤖"
           />
           <QuickAction
-            href="/projects"
+            to="/projects"
             title="New Project"
             description="Create a new AI project"
             icon="📁"
           />
           <QuickAction
-            href="/api-keys"
+            to="/api-keys"
             title="API Keys"
             description="Manage your API access"
             icon="🔑"
           />
           <QuickAction
-            href="/settings"
+            to="/settings"
             title="Settings"
             description="Configure your account"
             icon="⚙️"
@@ -158,25 +159,25 @@ function StatCard({
 }
 
 function QuickAction({
-  href,
+  to,
   title,
   description,
   icon,
 }: {
-  href: string;
+  to: string;
   title: string;
   description: string;
   icon: string;
 }) {
   return (
-    <a
-      href={href}
+    <Link
+      to={to}
       className="block p-4 rounded-lg bg-gray-700/50 hover:bg-gray-700 border border-gray-600 transition-colors"
     >
       <span className="text-2xl">{icon}</span>
       <h3 className="text-white font-medium mt-2">{title}</h3>
       <p className="text-gray-400 text-sm mt-1">{description}</p>
-    </a>
+    </Link>
   );
 }
 
