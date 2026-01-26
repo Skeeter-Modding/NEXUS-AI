@@ -38,8 +38,8 @@ docker-compose exec api npm run db:seed
 ```
 
 The application will be available at:
-- **API**: http://localhost:3000
-- **Frontend**: http://localhost:5173 (development) or served from API in production
+- **API**: [http://localhost:3000](http://localhost:3000)
+- **Frontend**: [http://localhost:5173](http://localhost:5173) (development) or served from API in production
 
 ## Manual Installation
 
@@ -164,7 +164,7 @@ Expected response:
 
 ## Creating Your First Account
 
-1. Open the frontend at http://localhost:5173
+1. Open the frontend at [http://localhost:5173](http://localhost:5173)
 2. Click "Register"
 3. Fill in your details and organization name
 4. You'll be logged in and redirected to the dashboard

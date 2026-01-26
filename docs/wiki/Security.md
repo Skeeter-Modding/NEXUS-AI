@@ -18,6 +18,14 @@ NEXUS-AI is built with security as a core principle. This guide covers the secur
 - **Hashing**: bcrypt with configurable rounds (default: 12)
 - **Requirements**: Minimum 8 characters
 - **Lockout**: Account locked after 5 failed attempts
+  - **Duration**: 15 minutes (configurable via `LOCKOUT_DURATION_MINUTES`)
+  - **Graduated Policy**: Lockout duration doubles after successive lockouts (15min → 30min → 60min)
+  - **Counter Reset**: Failed attempt counter resets after a successful login
+  - **Recovery Options**:
+    - Automatic expiry after lockout duration
+    - Admin unlock via admin console
+    - Email verification link (if `UNLOCK_VIA_EMAIL=true`)
+  - **Configuration**: Set `MAX_LOGIN_ATTEMPTS`, `LOCKOUT_DURATION_MINUTES`, `UNLOCK_VIA_EMAIL` in environment
 
 #### API Key Security
 
@@ -110,7 +118,7 @@ Referrer-Policy: strict-origin-when-cross-origin
 
 # Generate strong secrets
 openssl rand -base64 32  # For JWT secrets
-openssl rand -hex 16     # For encryption key
+openssl rand -hex 32     # For AES-256 encryption key (32 bytes = 256 bits)
 ```
 
 ### API Key Management
@@ -188,7 +196,7 @@ Recommended tools:
 
 ### Security Contact
 
-Report security vulnerabilities to: security@yourdomain.com
+Report security vulnerabilities to: **[To be configured - update this placeholder with your security contact email]**
 
 ## Compliance Considerations
 

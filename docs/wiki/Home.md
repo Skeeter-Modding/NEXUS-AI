@@ -41,7 +41,7 @@ NEXUS-AI is an all-in-one AI platform designed to:
 ### Security
 - **JWT Authentication**: Secure token-based auth with refresh tokens
 - **AES-256-GCM Encryption**: Sensitive data encryption at rest
-- **Rate Limiting**: Redis-backed distributed rate limiting
+- **Rate Limiting**: Redis-backed distributed rate-limiting
 - **Input Sanitization**: XSS and SQL injection prevention
 - **Audit Logging**: Complete audit trail for compliance
 

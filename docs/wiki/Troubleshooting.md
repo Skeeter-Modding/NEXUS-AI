@@ -503,12 +503,19 @@ df -h
    ```
 
 2. **Limit connections**:
-   ```typescript
-   // Prisma connection pool
-   datasource db {
-     url = env("DATABASE_URL")
-     connectionLimit = 10
-   }
+
+   Connection pooling in Prisma is configured via the `DATABASE_URL` query parameters, not in the schema file. Add pool configuration to your connection string:
+
+   ```bash
+   # In .env - add connection pool parameters to DATABASE_URL
+   DATABASE_URL="postgresql://user:password@localhost:5432/nexus_ai?connection_limit=10&pool_timeout=10"
+   ```
+
+   For high-traffic deployments, consider using an external connection pooler like PgBouncer:
+
+   ```bash
+   # Connect through PgBouncer instead of directly to PostgreSQL
+   DATABASE_URL="postgresql://user:password@pgbouncer:6432/nexus_ai?pgbouncer=true"
    ```
 
 3. **Docker memory limits**:

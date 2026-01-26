@@ -4,7 +4,7 @@ Complete reference for the NEXUS-AI REST API.
 
 ## Base URL
 
-```
+```text
 https://your-domain.com/api/v1
 ```
 
@@ -14,13 +14,13 @@ NEXUS-AI uses JWT (JSON Web Tokens) for authentication.
 
 ### Headers
 
-```
+```text
 Authorization: Bearer <access_token>
 ```
 
 Or use API keys:
 
-```
+```text
 X-API-Key: nex_your_api_key
 ```
 
@@ -221,6 +221,7 @@ Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | page | number | 1 | Page number |
@@ -420,6 +421,7 @@ Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | period | string | month | day, week, or month |
@@ -523,7 +525,7 @@ Default rate limits per endpoint:
 
 Rate limit headers are included in responses:
 
-```
+```text
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 95
 X-RateLimit-Reset: 1706288400

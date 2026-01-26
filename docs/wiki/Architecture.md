@@ -4,7 +4,7 @@ NEXUS-AI is built with a modern, scalable architecture designed for enterprise d
 
 ## System Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Load Balancer                            │
 │                          (nginx)                                 │
@@ -33,7 +33,7 @@ NEXUS-AI is built with a modern, scalable architecture designed for enterprise d
 
 The main application server handling all HTTP requests.
 
-```
+```text
 src/
 ├── index.ts           # Application entry point
 ├── app.ts             # Express app configuration
@@ -50,7 +50,7 @@ src/
 
 Single-page application built with React and TypeScript.
 
-```
+```text
 frontend/
 ├── src/
 │   ├── App.tsx        # Root component
@@ -65,7 +65,7 @@ frontend/
 
 ### Authentication Flow
 
-```
+```text
 ┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐
 │  Client  │────▶│   API    │────▶│  Auth    │────▶│ Database │
 │          │     │  Server  │     │ Service  │     │          │
@@ -85,7 +85,7 @@ frontend/
 
 ### AI Request Flow
 
-```
+```text
 ┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐
 │  Client  │────▶│   API    │────▶│    AI    │────▶│ Provider │
 │          │     │  Server  │     │Orchestrator    │(OpenAI)  │
@@ -109,7 +109,7 @@ frontend/
 
 ### Core Entities
 
-```
+```text
 ┌─────────────────┐       ┌─────────────────┐
 │  Organization   │       │      User       │
 ├─────────────────┤       ├─────────────────┤
@@ -145,7 +145,7 @@ Each organization has isolated data:
 
 ### Authentication Layers
 
-```
+```text
 Request
    │
    ▼
@@ -183,7 +183,7 @@ Request
 
 ### Horizontal Scaling
 
-```
+```text
                     ┌─────────────┐
                     │   nginx     │
                     │ Load Balancer│
@@ -209,12 +209,12 @@ Request
 
 ### Caching Strategy
 
-| Layer | Cache | TTL | Purpose |
-|-------|-------|-----|---------|
-| API Keys | Redis | 5 min | Reduce DB lookups |
-| Rate Limits | Redis | Variable | Request counting |
-| Sessions | Redis | 7 days | Refresh tokens |
-| AI Models | Memory | 1 hour | Model list |
+| Layer       | Cache  | TTL      | Purpose           |
+|-------------|--------|----------|-------------------|
+| API Keys    | Redis  | 5 min    | Reduce DB lookups |
+| Rate Limits | Redis  | Variable | Request counting  |
+| Sessions    | Redis  | 7 days   | Refresh tokens    |
+| AI Models   | Memory | 1 hour   | Model list        |
 
 ## AI Provider Integration
 
@@ -245,7 +245,7 @@ class AnthropicProvider implements AIProvider { ... }
 
 Good for development and small deployments.
 
-```
+```text
 ┌─────────────────────────────────────┐
 │            Single Server            │
 │  ┌───────┐  ┌───────┐  ┌───────┐   │
@@ -258,7 +258,7 @@ Good for development and small deployments.
 
 Recommended for most production deployments.
 
-```
+```text
 ┌─────────────────────────────────────────────┐
 │              Docker Network                  │
 │  ┌───────┐  ┌───────┐  ┌───────┐  ┌─────┐  │
@@ -279,10 +279,10 @@ For enterprise-scale deployments.
 
 ## Monitoring Points
 
-| Metric | Source | Alert Threshold |
-|--------|--------|-----------------|
-| API Latency | Express | p99 > 500ms |
-| Error Rate | Logs | > 1% |
-| DB Connections | PostgreSQL | > 80% pool |
-| Memory Usage | Container | > 85% |
-| AI Provider Errors | Logs | > 5 failures/min |
+| Metric             | Source     | Alert Threshold    |
+|--------------------|------------|--------------------|
+| API Latency        | Express    | p99 > 500ms        |
+| Error Rate         | Logs       | > 1%               |
+| DB Connections     | PostgreSQL | > 80% pool         |
+| Memory Usage       | Container  | > 85%              |
+| AI Provider Errors | Logs       | > 5 failures/min   |
