@@ -193,3 +193,91 @@ export const organizationApi = {
 
   usage: () => api.get('/organizations/current/usage'),
 };
+
+export const wikiApi = {
+  // Pages
+  listPages: (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    visibility?: string;
+    categoryId?: string;
+    tags?: string;
+    search?: string;
+    parentId?: string;
+  }) => api.get('/wiki/pages', { params }),
+
+  getPageTree: (status?: string) =>
+    api.get('/wiki/pages/tree', { params: { status } }),
+
+  searchPages: (q: string, limit?: number) =>
+    api.get('/wiki/pages/search', { params: { q, limit } }),
+
+  getPageBySlug: (slug: string) =>
+    api.get(`/wiki/pages/by-slug/${slug}`),
+
+  getPage: (id: string) =>
+    api.get(`/wiki/pages/${id}`),
+
+  createPage: (data: {
+    title: string;
+    content: string;
+    slug?: string;
+    excerpt?: string;
+    parentId?: string;
+    categoryId?: string;
+    tags?: string[];
+    icon?: string;
+    coverImage?: string;
+    status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+    visibility?: 'PUBLIC' | 'INTERNAL' | 'PRIVATE';
+  }) => api.post('/wiki/pages', data),
+
+  updatePage: (id: string, data: {
+    title?: string;
+    content?: string;
+    slug?: string;
+    excerpt?: string;
+    parentId?: string | null;
+    categoryId?: string | null;
+    tags?: string[];
+    icon?: string | null;
+    coverImage?: string | null;
+    status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+    visibility?: 'PUBLIC' | 'INTERNAL' | 'PRIVATE';
+    changeNote?: string;
+  }) => api.patch(`/wiki/pages/${id}`, data),
+
+  deletePage: (id: string) =>
+    api.delete(`/wiki/pages/${id}`),
+
+  getRevisions: (pageId: string, params?: { page?: number; limit?: number }) =>
+    api.get(`/wiki/pages/${pageId}/revisions`, { params }),
+
+  restoreRevision: (pageId: string, revisionId: string) =>
+    api.post(`/wiki/pages/${pageId}/revisions/${revisionId}/restore`),
+
+  // Categories
+  listCategories: () =>
+    api.get('/wiki/categories'),
+
+  createCategory: (data: {
+    name: string;
+    slug?: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+  }) => api.post('/wiki/categories', data),
+
+  updateCategory: (id: string, data: {
+    name?: string;
+    slug?: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+    sortOrder?: number;
+  }) => api.patch(`/wiki/categories/${id}`, data),
+
+  deleteCategory: (id: string) =>
+    api.delete(`/wiki/categories/${id}`),
+};

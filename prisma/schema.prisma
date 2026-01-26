@@ -53,6 +53,8 @@ model Organization {
   usageRecords UsageRecord[]
   auditLogs   AuditLog[]
   invoices    Invoice[]
+  wikiPages   WikiPage[]
+  wikiCategories WikiCategory[]
 
   @@index([slug])
   @@index([stripeCustomerId])
@@ -105,6 +107,9 @@ model User {
   createdProjects Project[] @relation("ProjectCreator")
   conversations   Conversation[]
   auditLogs       AuditLog[]
+  authoredWikiPages WikiPage[] @relation("WikiAuthor")
+  editedWikiPages   WikiPage[] @relation("WikiEditor")
+  wikiRevisions     WikiRevision[]
 
   @@index([email])
   @@index([organizationId])
@@ -517,6 +522,135 @@ model AuditLog {
   @@index([action])
   @@index([category])
   @@index([createdAt])
+}
+
+// ============================================
+// WIKI & DOCUMENTATION
+// ============================================
+
+model WikiPage {
+  id              String   @id @default(cuid())
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Content
+  title           String
+  slug            String
+  content         String   @db.Text
+  excerpt         String?
+
+  // Hierarchy
+  parentId        String?
+  parent          WikiPage?  @relation("WikiPageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children        WikiPage[] @relation("WikiPageHierarchy")
+
+  // Category
+  categoryId      String?
+  category        WikiCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  // Tags
+  tags            String[]  @default([])
+
+  // Author
+  authorId        String
+  author          User     @relation("WikiAuthor", fields: [authorId], references: [id])
+
+  lastEditedById  String?
+  lastEditedBy    User?    @relation("WikiEditor", fields: [lastEditedById], references: [id])
+
+  // Metadata
+  icon            String?
+  coverImage      String?
+  tableOfContents Json?
+  metadata        Json     @default("{}")
+
+  // Status
+  status          WikiStatus @default(DRAFT)
+  visibility      WikiVisibility @default(INTERNAL)
+
+  // Stats
+  viewCount       Int      @default(0)
+
+  // Timestamps
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  revisions       WikiRevision[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([status])
+  @@index([slug])
+}
+
+model WikiRevision {
+  id              String   @id @default(cuid())
+
+  pageId          String
+  page            WikiPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  // Snapshot
+  title           String
+  content         String   @db.Text
+
+  // Version
+  version         Int
+
+  // Author
+  authorId        String
+  author          User     @relation(fields: [authorId], references: [id])
+
+  // Change Info
+  changeNote      String?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+
+  @@index([pageId])
+  @@index([version])
+}
+
+model WikiCategory {
+  id              String   @id @default(cuid())
+
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name            String
+  slug            String
+  description     String?
+  icon            String?
+  color           String?
+
+  // Ordering
+  sortOrder       Int      @default(0)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  pages           WikiPage[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+enum WikiStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum WikiVisibility {
+  PUBLIC
+  INTERNAL
+  PRIVATE
 }
 
 // ============================================

@@ -9,6 +9,9 @@ import ApiKeys from './pages/ApiKeys';
 import Settings from './pages/Settings';
 import Billing from './pages/Billing';
 import Playground from './pages/Playground';
+import Wiki from './pages/Wiki';
+import WikiPage from './pages/WikiPage';
+import WikiEditor from './pages/WikiEditor';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuthStore();
@@ -75,6 +78,10 @@ export default function App() {
         <Route path="api-keys" element={<ApiKeys />} />
         <Route path="settings" element={<Settings />} />
         <Route path="billing" element={<Billing />} />
+        <Route path="wiki" element={<Wiki />} />
+        <Route path="wiki/new" element={<WikiEditor />} />
+        <Route path="wiki/:slug/edit" element={<WikiEditor />} />
+        <Route path="wiki/:slug" element={<WikiPage />} />
       </Route>
 
       {/* Catch all */}
