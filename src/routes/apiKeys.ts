@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../database/client.js';
 import { authenticate, authorize, scopeToOrganization } from '../middleware/auth.js';
-import { validate, schemas, sanitizeBody } from '../middleware/validation.js';
+import { validate, schemas, sanitizeBody, getSafeOrderBy, ALLOWED_SORT_FIELDS } from '../middleware/validation.js';
 import { asyncHandler, ApiError } from '../middleware/errorHandler.js';
 import { auditLogService } from '../security/auditLog.js';
 import { encryptionService } from '../security/encryption.js';
@@ -33,7 +33,7 @@ router.get(
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: sortBy ? { [sortBy]: sortOrder } : { createdAt: 'desc' },
+        orderBy: getSafeOrderBy(sortBy, sortOrder, ALLOWED_SORT_FIELDS.apiKeys, 'createdAt'),
         select: {
           id: true,
           name: true,

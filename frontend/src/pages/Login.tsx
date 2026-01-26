@@ -64,7 +64,7 @@ export default function Login() {
                     message: 'Invalid email address',
                   },
                 })}
-                className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 px-4 py-3"
+                className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 px-4 py-3"
                 placeholder="you@example.com"
               />
               {errors.email && (
@@ -83,7 +83,7 @@ export default function Login() {
                 {...register('password', {
                   required: 'Password is required',
                 })}
-                className="mt-1 block w-full rounded-lg bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 px-4 py-3"
+                className="mt-1 block w-full rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 px-4 py-3"
                 placeholder="••••••••"
               />
               {errors.password && (
