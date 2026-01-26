@@ -10,6 +10,18 @@ export const api = axios.create({
   },
 });
 
+// Separate instance for refresh requests (no interceptors to avoid loops)
+const refreshApi = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Track if we're currently refreshing to prevent multiple refresh calls
+let isRefreshing = false;
+let refreshPromise: Promise<boolean> | null = null;
+
 // Request interceptor - add auth token
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const { accessToken } = useAuthStore.getState();
@@ -27,24 +39,67 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
+    // Skip refresh logic for auth endpoints to prevent loops
+    if (originalRequest.url?.includes('/auth/refresh') ||
+        originalRequest.url?.includes('/auth/login') ||
+        originalRequest.url?.includes('/auth/register')) {
+      return Promise.reject(error);
+    }
+
     // If 401 and not already retried, try to refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
-      const { refreshAuth, logout } = useAuthStore.getState();
-      const success = await refreshAuth();
+      // If already refreshing, wait for that to complete
+      if (isRefreshing && refreshPromise) {
+        const success = await refreshPromise;
+        if (success) {
+          const { accessToken } = useAuthStore.getState();
+          if (originalRequest.headers) {
+            originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          }
+          return api(originalRequest);
+        }
+        return Promise.reject(error);
+      }
+
+      // Start refresh
+      isRefreshing = true;
+      refreshPromise = (async () => {
+        try {
+          const { refreshToken, logout } = useAuthStore.getState();
+          if (!refreshToken) {
+            logout();
+            return false;
+          }
+
+          const response = await refreshApi.post('/auth/refresh', { refreshToken });
+          const { tokens } = response.data.data;
+
+          useAuthStore.setState({
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+          });
+
+          return true;
+        } catch {
+          useAuthStore.getState().logout();
+          return false;
+        } finally {
+          isRefreshing = false;
+          refreshPromise = null;
+        }
+      })();
+
+      const success = await refreshPromise;
 
       if (success) {
-        // Retry the original request with new token
         const { accessToken } = useAuthStore.getState();
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
         return api(originalRequest);
       }
-
-      // Refresh failed, logout
-      logout();
     }
 
     return Promise.reject(error);

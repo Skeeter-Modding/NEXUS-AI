@@ -317,15 +317,22 @@ router.post(
   '/logout',
   authenticate(),
   asyncHandler(async (req: Request, res: Response) => {
-    // Get refresh token from body or header
+    // Get refresh token from body
     const refreshToken = req.body.refreshToken;
 
     if (refreshToken) {
-      // Delete specific session
+      // Delete specific session if token provided
       await prisma.session.deleteMany({
         where: {
           userId: req.user!.id,
           refreshToken,
+        },
+      });
+    } else {
+      // No token provided - invalidate ALL sessions for security
+      await prisma.session.deleteMany({
+        where: {
+          userId: req.user!.id,
         },
       });
     }
