@@ -63,14 +63,20 @@ export function requestLogger() {
  * Response time header middleware
  */
 export function responseTime() {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (_req: Request, res: Response, next: NextFunction) => {
     const startTime = process.hrtime();
+    const originalWriteHead = res.writeHead.bind(res);
 
-    res.on('finish', () => {
-      const diff = process.hrtime(startTime);
-      const time = (diff[0] * 1e3 + diff[1] * 1e-6).toFixed(2);
-      res.set('X-Response-Time', `${time}ms`);
-    });
+    // Headers must be set before they are sent; a 'finish' listener is too
+    // late and throws ERR_HTTP_HEADERS_SENT.
+    res.writeHead = ((...args: Parameters<Response['writeHead']>) => {
+      if (!res.headersSent && !res.hasHeader('X-Response-Time')) {
+        const diff = process.hrtime(startTime);
+        const time = (diff[0] * 1e3 + diff[1] * 1e-6).toFixed(2);
+        res.setHeader('X-Response-Time', `${time}ms`);
+      }
+      return originalWriteHead(...args);
+    }) as Response['writeHead'];
 
     next();
   };

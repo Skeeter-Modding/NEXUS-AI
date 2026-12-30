@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { rateLimiter, RateLimitConfig } from '../security/rateLimiter.js';
+import { rateLimiter, RateLimiter, RateLimitConfig } from '../security/rateLimiter.js';
 import { auditLogService } from '../security/auditLog.js';
 import { ApiResponse, ErrorCode } from '../types/index.js';
 
@@ -67,7 +67,7 @@ export function tierRateLimit() {
     try {
       // Determine tier from user/org
       const tier = await getUserTier(req);
-      const config = rateLimiter.constructor.getTierConfig(tier);
+      const config = RateLimiter.getTierConfig(tier);
 
       // Apply rate limit with tier config
       return rateLimit(config)(req, res, next);

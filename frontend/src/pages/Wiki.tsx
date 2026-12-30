@@ -156,7 +156,7 @@ export default function Wiki() {
               <div className="text-gray-400">Searching...</div>
             ) : searchResults?.data?.data?.length > 0 ? (
               <div className="space-y-2">
-                {searchResults.data.data.map((result: any) => (
+                {(searchResults?.data?.data ?? []).map((result: any) => (
                   <Link
                     key={result.id}
                     to={`/wiki/${result.slug}`}
