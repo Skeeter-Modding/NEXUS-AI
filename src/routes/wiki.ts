@@ -118,11 +118,15 @@ router.get(
         updatedAt: p.updatedAt
       })),
       meta: {
+        requestId: req.requestId,
+        timestamp: new Date().toISOString(),
         pagination: {
           page,
           limit,
           total: result.total,
-          totalPages: Math.ceil(result.total / limit)
+          totalPages: Math.ceil(result.total / limit),
+          hasNext: page * limit < result.total,
+          hasPrev: page > 1
         }
       }
     };
@@ -408,11 +412,15 @@ router.get(
         createdAt: r.createdAt
       })),
       meta: {
+        requestId: req.requestId,
+        timestamp: new Date().toISOString(),
         pagination: {
           page,
           limit,
           total: result.total,
-          totalPages: Math.ceil(result.total / limit)
+          totalPages: Math.ceil(result.total / limit),
+          hasNext: page * limit < result.total,
+          hasPrev: page > 1
         }
       }
     };

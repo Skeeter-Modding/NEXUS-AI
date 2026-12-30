@@ -80,7 +80,7 @@ export class BillingService {
   constructor() {
     if (config.stripe.enabled && config.stripe.secretKey) {
       this.stripe = new Stripe(config.stripe.secretKey, {
-        apiVersion: '2024-12-18.acacia',
+        apiVersion: '2023-10-16', // matches pinned stripe@14 types/runtime
         typescript: true,
       });
     }

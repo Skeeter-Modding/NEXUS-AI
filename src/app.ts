@@ -10,9 +10,6 @@ import {
   requestLogger,
   responseTime,
   securityHeaders,
-  sanitizeBody,
-  sanitizeQuery,
-  detectInjection,
 } from './middleware/index.js';
 import { rateLimit } from './middleware/rateLimiter.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -56,7 +53,7 @@ export function createApp(): Express {
 
   // Request parsing
   // Special handling for Stripe webhooks - needs raw body for signature verification
-  app.use('/api/v1/billing/webhook', express.raw({ type: 'application/json' }));
+  app.use(`/api/${config.app.apiVersion}/billing/webhook`, express.raw({ type: 'application/json' }));
   // JSON parsing for all other routes
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -66,10 +63,10 @@ export function createApp(): Express {
   app.use(responseTime());
   app.use(requestLogger());
 
-  // Input sanitization
-  app.use(sanitizeBody());
-  app.use(sanitizeQuery());
-  app.use(detectInjection());
+  // No global input sanitization/injection filtering: it rejected ordinary
+  // passwords/prompts/markdown and mutated request bodies (including the
+  // Stripe raw body). Prisma parameterizes queries; output encoding belongs
+  // at render boundaries. Per-route Zod validation still applies.
 
   // Global rate limiting
   app.use(rateLimit());

@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import { z, ZodSchema, ZodError } from 'zod';
-import { sanitizationService } from '../security/sanitization.js';
 import { ApiResponse, ErrorCode } from '../types/index.js';
 
 /**
@@ -44,85 +43,28 @@ export function validate<T extends ZodSchema>(schema: T, source: 'body' | 'query
 }
 
 /**
- * Sanitize request body middleware
+ * Former global/per-route body "sanitization" rewrote passwords, prompts and
+ * markdown (trimming and stripping HTML-looking text) and destroyed raw
+ * Buffers such as the Stripe webhook body. Request bodies are now passed
+ * through untouched; routes validate shape with Zod, Prisma parameterizes
+ * queries, and encoding is an output-boundary concern. Kept as pass-through
+ * middleware so existing route wiring remains valid.
  */
 export function sanitizeBody() {
-  return (req: Request, _res: Response, next: NextFunction) => {
-    if (req.body && typeof req.body === 'object') {
-      req.body = sanitizationService.sanitizeJSON(req.body);
-    }
-    next();
-  };
+  return (_req: Request, _res: Response, next: NextFunction) => next();
 }
 
-/**
- * Sanitize query parameters middleware
- */
 export function sanitizeQuery() {
-  return (req: Request, _res: Response, next: NextFunction) => {
-    if (req.query && typeof req.query === 'object') {
-      const sanitized: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(req.query)) {
-        if (typeof value === 'string') {
-          sanitized[key] = sanitizationService.sanitizeString(value);
-        } else {
-          sanitized[key] = value;
-        }
-      }
-      req.query = sanitized as typeof req.query;
-    }
-    next();
-  };
+  return (_req: Request, _res: Response, next: NextFunction) => next();
 }
 
 /**
- * Injection detection middleware
+ * Former regex "injection detection" rejected ordinary input (apostrophes,
+ * `$`, `#`, `;`, backticks) in passwords, chat and wiki markdown. Removed;
+ * kept as a pass-through for existing imports.
  */
 export function detectInjection() {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const checkValues = (obj: unknown, path: string = ''): string[] => {
-      const threats: string[] = [];
-
-      if (typeof obj === 'string') {
-        const result = sanitizationService.detectInjection(obj);
-        if (!result.safe) {
-          threats.push(`${path}: ${result.threats.join(', ')}`);
-        }
-      } else if (obj && typeof obj === 'object') {
-        for (const [key, value] of Object.entries(obj)) {
-          threats.push(...checkValues(value, path ? `${path}.${key}` : key));
-        }
-      }
-
-      return threats;
-    };
-
-    const bodyThreats = checkValues(req.body, 'body');
-    const queryThreats = checkValues(req.query, 'query');
-    const paramThreats = checkValues(req.params, 'params');
-
-    const allThreats = [...bodyThreats, ...queryThreats, ...paramThreats];
-
-    if (allThreats.length > 0) {
-      console.warn('Potential injection detected:', {
-        ip: req.ip,
-        path: req.path,
-        threats: allThreats,
-      });
-
-      const response: ApiResponse = {
-        success: false,
-        error: {
-          code: ErrorCode.VALIDATION_ERROR,
-          message: 'Request contains potentially malicious content',
-        },
-      };
-
-      return res.status(400).json(response);
-    }
-
-    next();
-  };
+  return (_req: Request, _res: Response, next: NextFunction) => next();
 }
 
 // ============================================

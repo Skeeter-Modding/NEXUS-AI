@@ -3,24 +3,22 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install dependencies
-COPY package*.json ./
+# Install backend dependencies (lockfile-pinned)
+COPY package.json package-lock.json ./
 COPY prisma ./prisma/
-RUN npm install
+RUN npm ci
 
 # Generate Prisma client
 RUN npx prisma generate
 
+# Install frontend dependencies before the root build, which builds both
+COPY frontend/package.json frontend/package-lock.json ./frontend/
+RUN cd frontend && npm ci
+
 # Copy source code
 COPY . .
 
-# Build TypeScript
-RUN npm run build
-
-# Build frontend
-WORKDIR /app/frontend
-COPY frontend/package*.json ./
-RUN npm install
+# Build backend (tsc) and frontend (tsc + vite)
 RUN npm run build
 
 # Production stage
@@ -28,11 +26,14 @@ FROM node:20-alpine AS production
 
 WORKDIR /app
 
-# Install production dependencies only
-COPY package*.json ./
+# Install production dependencies only (lockfile-pinned)
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# Reuse the Prisma client generated in the builder (same platform) instead
+# of fetching an unpinned prisma CLI in the production image
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY prisma ./prisma/
-RUN npm install --only=production
-RUN npx prisma generate
 
 # Copy built files
 COPY --from=builder /app/dist ./dist

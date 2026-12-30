@@ -1,4 +1,4 @@
-import xss from 'xss';
+import xss, { IFilterXSSOptions } from 'xss';
 import validator from 'validator';
 
 /**
@@ -6,7 +6,7 @@ import validator from 'validator';
  * Prevents XSS, SQL injection, and other injection attacks
  */
 export class SanitizationService {
-  private xssOptions: xss.IFilterXSSOptions;
+  private xssOptions: IFilterXSSOptions;
 
   constructor() {
     this.xssOptions = {
@@ -40,7 +40,7 @@ export class SanitizationService {
   sanitizeHTML(input: string): string {
     if (typeof input !== 'string') return '';
 
-    const safeHtmlOptions: xss.IFilterXSSOptions = {
+    const safeHtmlOptions: IFilterXSSOptions = {
       whiteList: {
         a: ['href', 'title', 'target'],
         b: [],
@@ -132,6 +132,8 @@ export class SanitizationService {
    */
   sanitizeJSON(input: unknown): unknown {
     if (input === null || input === undefined) return input;
+    // Raw bodies (e.g. Stripe webhooks) must never be rebuilt as plain objects.
+    if (Buffer.isBuffer(input)) return input;
 
     if (typeof input === 'string') {
       return this.sanitizeString(input);

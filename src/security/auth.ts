@@ -44,13 +44,13 @@ export class AuthService {
     const refreshPayload: TokenPayload = { ...payload, type: 'refresh' };
 
     const accessOptions: SignOptions = {
-      expiresIn: this.accessTokenExpiry,
+      expiresIn: this.accessTokenExpiry as SignOptions['expiresIn'],
       issuer: config.app.name,
       audience: config.app.url,
     };
 
     const refreshOptions: SignOptions = {
-      expiresIn: this.refreshTokenExpiry,
+      expiresIn: this.refreshTokenExpiry as SignOptions['expiresIn'],
       issuer: config.app.name,
       audience: config.app.url,
     };

@@ -30,6 +30,34 @@ router.get(
   })
 );
 
+/**
+ * POST /billing/webhook
+ * Handle Stripe webhooks (unprotected; authenticated by Stripe signature
+ * over the raw body, so this must stay before authenticate())
+ */
+router.post(
+  '/webhook',
+  asyncHandler(async (req: Request, res: Response) => {
+    const signature = req.headers['stripe-signature'] as string;
+
+    if (!signature) {
+      throw ApiError.badRequest('Missing stripe-signature header');
+    }
+
+    const result = await billingService.handleWebhook(
+      req.body,
+      signature
+    );
+
+    const response: ApiResponse = {
+      success: true,
+      data: result,
+    };
+
+    res.json(response);
+  })
+);
+
 // Protected routes
 router.use(authenticate());
 router.use(scopeToOrganization());
@@ -279,33 +307,6 @@ router.get(
           cost: data.cost / 100,
         })),
       },
-    };
-
-    res.json(response);
-  })
-);
-
-/**
- * POST /billing/webhook
- * Handle Stripe webhooks (unprotected)
- */
-router.post(
-  '/webhook',
-  asyncHandler(async (req: Request, res: Response) => {
-    const signature = req.headers['stripe-signature'] as string;
-
-    if (!signature) {
-      throw ApiError.badRequest('Missing stripe-signature header');
-    }
-
-    const result = await billingService.handleWebhook(
-      req.body,
-      signature
-    );
-
-    const response: ApiResponse = {
-      success: true,
-      data: result,
     };
 
     res.json(response);
